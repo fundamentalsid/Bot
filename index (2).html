@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Binary Signal Bot</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-hover: #2563eb;
+            --buy-color: #10b981;
+            --sell-color: #ef4444;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --warning-border: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        .desc {
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-blue);
+            color: white;
+            margin-top: 20px;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-broker {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            margin-top: 16px;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+        }
+
+        .btn-broker:hover {
+            opacity: 0.95;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .notice-box {
+            background-color: var(--warning-bg);
+            border-left: 3px solid var(--warning-border);
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: #fcd34d;
+        }
+
+        .loader {
+            text-align: center;
+            padding: 24px 0 12px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent-blue);
+            border-right-color: #60a5fa;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 14px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-wrapper {
+            width: 100%;
+            height: 6px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        .log-box {
+            margin-top: 16px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .log-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            padding: 5px 0;
+            color: #64748b;
+            opacity: 0.45;
+            transition: all 0.25s ease;
+        }
+
+        .log-item.active {
+            color: #93c5fd;
+            opacity: 1;
+            font-weight: 600;
+            transform: translateX(3px);
+        }
+
+        .log-item.done {
+            color: #34d399;
+            opacity: 0.9;
+        }
+
+        .log-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: currentColor;
+            flex-shrink: 0;
+        }
+
+        .log-item.active .log-dot {
+            animation: pulseDot 0.9s infinite alternate;
+        }
+
+        @keyframes pulseDot {
+            from { transform: scale(0.85); opacity: 0.6; }
+            to { transform: scale(1.3); opacity: 1; }
+        }
+
+        .result-card {
+            margin-top: 20px;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .signal-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .signal-time {
+            font-size: 16px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .signal-action {
+            font-size: 13px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .action-buy {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--buy-color);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .action-sell {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--sell-color);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .asset-info {
+            text-align: center;
+            font-size: 13px;
+            color: #e2e8f0;
+            margin-top: 12px;
+            font-weight: 600;
+        }
+
+        .link-prompt {
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 14px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Step 1: Welcome Screen -->
+    <div id="welcome-screen">
+        <div class="header">
+            <span class="badge">AI Algorithm v2.4</span>
+            <h1>Selamat datang di bot kami</h1>
+            <p class="desc">
+                Bot ini memprediksi hasil trading broker yang curang. Kalkulasi data dari permainan yang dibuat oleh broker binary option, kami memprediksi kecurangan mereka menggunakan data dan AI.
+            </p>
+        </div>
+
+        <button id="btn-start" class="btn btn-primary" onclick="startAnalysis()">START</button>
+    </div>
+
+    <!-- Step 2: Loading Screen -->
+    <div id="loading-screen" class="hidden">
+        <div class="loader">
+            <div class="spinner"></div>
+            <p id="status-headline" style="font-size: 14px; font-weight: 600; color: #e2e8f0;">Memulai kalkulasi...</p>
+            <p id="current-clock" style="font-size: 12px; color: #64748b; margin-top: 4px;"></p>
+
+            <div class="progress-wrapper">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+
+            <div id="log-box" class="log-box">
+                <div class="log-item" data-step="0"><span class="log-dot"></span><span>Menghitung perkiraan database ai</span></div>
+                <div class="log-item" data-step="1"><span class="log-dot"></span><span>Menghitung perkiraan kemungkinan broker</span></div>
+                <div class="log-item" data-step="2"><span class="log-dot"></span><span>Menghitung berbagai rumus</span></div>
+                <div class="log-item" data-step="3"><span class="log-dot"></span><span>Mencoba memprediksi</span></div>
+                <div class="log-item" data-step="4"><span class="log-dot"></span><span>Prediksi selesai</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Result Screen -->
+    <div id="result-screen" class="hidden">
+        <div class="notice-box">
+            <strong>Keterangan:</strong><br>
+            Pastikan gunakan waktu dengan tepat saat trading, ini prediksi sesuai waktu. Jangan telat.<br>
+            <strong>Dan pahami resikonya!</strong>
+        </div>
+
+        <div class="result-card">
+            <div class="result-header">
+                <span>HASIL PREDIKSI AI</span>
+                <span id="base-time-label">Jam: --:--</span>
+            </div>
+
+            <div id="signals-container"></div>
+
+            <div class="asset-info">
+                Trading pakai aset Crypto IDX
+            </div>
+        </div>
+
+        <p class="link-prompt">
+            Kamu harus pakai link di bawah ini untuk bisa berhasil:
+        </p>
+
+        <a href="https://stockity-r3.com/?a=74b4bf9a1043&t=0#auth" target="_blank" rel="noopener noreferrer" class="btn btn-broker">
+            KLIK START
+        </a>
+
+        <button onclick="startAnalysis()" style="background: none; border: none; color: #64748b; font-size: 12px; width: 100%; margin-top: 14px; cursor: pointer; text-decoration: underline;">
+            Generate Ulang Prediksi
+        </button>
+    </div>
+</div>
+
+<script>
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+    }
+
+    const stepsText = [
+        "Menghitung perkiraan database ai",
+        "Menghitung perkiraan kemungkinan broker",
+        "Menghitung berbagai rumus",
+        "Mencoba memprediksi",
+        "Prediksi selesai"
+    ];
+
+    let animationTimers = [];
+
+    function clearAnimationTimers() {
+        animationTimers.forEach(id => clearTimeout(id));
+        animationTimers = [];
+    }
+
+    function formatTime(date) {
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return `${hours}.${minutes}`;
+    }
+
+    function getRandomInt(min, max) {
+        const array = new Uint32Array(1);
+        window.crypto.getRandomValues(array);
+        return min + (array[0] % (max - min + 1));
+    }
+
+    function getRandomAction() {
+        const array = new Uint32Array(1);
+        window.crypto.getRandomValues(array);
+        return (array[0] % 2 === 0) ? 'BUY' : 'SELL';
+    }
+
+    function resetStepsUI() {
+        const items = document.querySelectorAll('#log-box .log-item');
+        items.forEach(item => {
+            item.classList.remove('active', 'done');
+        });
+        document.getElementById('progress-bar').style.width = '0%';
+    }
+
+    function startAnalysis() {
+        clearAnimationTimers();
+        resetStepsUI();
+
+        const now = new Date();
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('loading-screen').classList.remove('hidden');
+        document.getElementById('current-clock').innerText = `Waktu server: ${formatTime(now)}`;
+
+        const items = document.querySelectorAll('#log-box .log-item');
+        const headline = document.getElementById('status-headline');
+        const progressBar = document.getElementById('progress-bar');
+
+        const stepDuration = 650;
+
+        stepsText.forEach((text, index) => {
+            const t = setTimeout(() => {
+                items.forEach((el, idx) => {
+                    el.classList.remove('active');
+                    if (idx < index) {
+                        el.classList.add('done');
+                    }
+                });
+
+                items[index].classList.add('active');
+                headline.innerText = `${text}...`;
+                progressBar.style.width = `${Math.round(((index + 1) / stepsText.length) * 100)}%`;
+
+                if (index === stepsText.length - 1) {
+                    items[index].classList.remove('active');
+                    items[index].classList.add('done');
+                    headline.innerText = "Prediksi selesai";
+
+                    const finishTimer = setTimeout(() => {
+                        generateSignals(now);
+                        document.getElementById('loading-screen').classList.add('hidden');
+                        document.getElementById('result-screen').classList.remove('hidden');
+                    }, 550);
+                    animationTimers.push(finishTimer);
+                }
+            }, index * stepDuration);
+
+            animationTimers.push(t);
+        });
+    }
+
+    function generateSignals(baseDate) {
+        document.getElementById('base-time-label').innerText = `Scan: ${formatTime(baseDate)}`;
+
+        const offset1 = getRandomInt(1, 19);
+        let offset2 = getRandomInt(1, 20);
+        while (offset2 === offset1) {
+            offset2 = getRandomInt(1, 20);
+        }
+
+        const offsets = [offset1, offset2].sort((a, b) => a - b);
+
+        const container = document.getElementById('signals-container');
+        container.innerHTML = '';
+
+        offsets.forEach(offset => {
+            const targetTime = new Date(baseDate.getTime() + offset * 60000);
+            const timeStr = formatTime(targetTime);
+            const action = getRandomAction();
+            const badgeClass = action === 'BUY' ? 'action-buy' : 'action-sell';
+
+            const itemHTML = `
+                <div class="signal-item">
+                    <span class="signal-time">${timeStr}</span>
+                    <span class="signal-action ${badgeClass}">${action}</span>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', itemHTML);
+        });
+    }
+</script>
+
+</body>
+</html>
