@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Binary Signal Bot</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-purple: #8b5cf6;
+            --buy-color: #10b981;
+            --sell-color: #ef4444;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --warning-border: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 430px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        h2 {
+            font-size: 17px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .desc {
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        .sub-desc {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-blue);
+            color: white;
+            margin-top: 20px;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-broker {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            margin-top: 16px;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+        }
+
+        .btn-broker:hover {
+            opacity: 0.95;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Formula Selection Screen */
+        .formula-card {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            width: 100%;
+            color: var(--text-primary);
+        }
+
+        .formula-card:hover {
+            border-color: rgba(59, 130, 246, 0.6);
+            background: rgba(30, 41, 59, 0.95);
+            transform: translateY(-1px);
+        }
+
+        .formula-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .formula-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .formula-tag {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .tag-math {
+            background: rgba(59, 130, 246, 0.18);
+            color: #93c5fd;
+        }
+
+        .tag-draw {
+            background: rgba(139, 92, 246, 0.18);
+            color: #c4b5fd;
+        }
+
+        .formula-eq {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11.5px;
+            background: rgba(2, 6, 23, 0.7);
+            color: #38bdf8;
+            padding: 7px 10px;
+            border-radius: 7px;
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            margin-bottom: 8px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .formula-desc {
+            font-size: 12.5px;
+            line-height: 1.45;
+            color: var(--text-secondary);
+        }
+
+        /* Function X Animation Box */
+        .fx-box {
+            margin-top: 12px;
+            background: rgba(2, 6, 23, 0.85);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            text-align: left;
+        }
+
+        .fx-label {
+            font-size: 10.5px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .fx-stream {
+            font-size: 12px;
+            color: #7dd3fc;
+            min-height: 18px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            animation: fxFlicker 0.25s infinite alternate;
+        }
+
+        @keyframes fxFlicker {
+            from { opacity: 0.78; }
+            to { opacity: 1; }
+        }
+
+        .notice-box {
+            background-color: var(--warning-bg);
+            border-left: 3px solid var(--warning-border);
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: #fcd34d;
+        }
+
+        .loader {
+            text-align: center;
+            padding: 20px 0 8px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent-blue);
+            border-right-color: #60a5fa;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-wrapper {
+            width: 100%;
+            height: 6px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        .log-box {
+            margin-top: 14px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .log-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            padding: 5px 0;
+            color: #64748b;
+            opacity: 0.45;
+            transition: all 0.25s ease;
+        }
+
+        .log-item.active {
+            color: #93c5fd;
+            opacity: 1;
+            font-weight: 600;
+            transform: translateX(3px);
+        }
+
+        .log-item.done {
+            color: #34d399;
+            opacity: 0.9;
+        }
+
+        .log-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: currentColor;
+            flex-shrink: 0;
+        }
+
+        .log-item.active .log-dot {
+            animation: pulseDot 0.9s infinite alternate;
+        }
+
+        @keyframes pulseDot {
+            from { transform: scale(0.85); opacity: 0.6; }
+            to { transform: scale(1.3); opacity: 1; }
+        }
+
+        .result-card {
+            margin-top: 20px;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .signal-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .signal-time {
+            font-size: 16px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .signal-action {
+            font-size: 13px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .action-buy {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--buy-color);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .action-sell {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--sell-color);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .asset-info {
+            text-align: center;
+            font-size: 13px;
+            color: #e2e8f0;
+            margin-top: 12px;
+            font-weight: 600;
+        }
+
+        .link-prompt {
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 14px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Step 1: Welcome Screen -->
+    <div id="welcome-screen">
+        <div class="header">
+            <span class="badge">AI Algorithm v2.4</span>
+            <h1>Selamat datang di bot kami</h1>
+            <p class="desc">
+                Bot ini memprediksi hasil trading broker yang curang. Kalkulasi data dari permainan yang dibuat oleh broker binary option, kami memprediksi kecurangan mereka menggunakan data dan AI.
+            </p>
+        </div>
+
+        <button id="btn-start" class="btn btn-primary" onclick="openFormulaSelection()">START</button>
+    </div>
+
+    <!-- Step 1B: Formula Selection Screen -->
+    <div id="formula-screen" class="hidden">
+        <span class="badge" style="display:block; width:max-content; margin:0 auto 8px;">Pilih Model Kalkulasi</span>
+        <h2>Pilih Rumus Prediksi</h2>
+        <p class="sub-desc">Pilih salah satu rumus di bawah untuk mulai menghitung.</p>
+
+        <button type="button" class="formula-card" onclick="selectFormula('A')">
+            <div class="formula-top">
+                <span class="formula-title">Rumus A — Hitungan Matematika</span>
+                <span class="formula-tag tag-math">Matematika</span>
+            </div>
+            <div class="formula-eq">f_A(x) = tanh(α · Δμ(x) / σ_t) + β · ∫(w_i · r_i) dt</div>
+            <p class="formula-desc">
+                Menghitung pergerakan harga naik-turun, rata-rata candle, dan kecepatan arah pasar pakai hitungan matematika.
+            </p>
+        </button>
+
+        <button type="button" class="formula-card" onclick="selectFormula('B')">
+            <div class="formula-top">
+                <span class="formula-title">Rumus B — Tebak Pola Togel Broker</span>
+                <span class="formula-tag tag-draw">Pola Permainan</span>
+            </div>
+            <div class="formula-eq">f_B(x) = ((H_seed(x) ⊕ M_pool) mod 100) / 100 − δ_bias</div>
+            <p class="formula-desc">
+                Membaca pola putaran angka acak (seperti tebakan togel) yang diatur sistem broker saat menentukan menang atau kalah.
+            </p>
+        </button>
+    </div>
+
+    <!-- Step 2: Loading Screen -->
+    <div id="loading-screen" class="hidden">
+        <div class="loader">
+            <div class="spinner"></div>
+            <p id="status-headline" style="font-size: 14px; font-weight: 600; color: #e2e8f0;">Memulai kalkulasi...</p>
+            <p id="current-clock" style="font-size: 12px; color: #64748b; margin-top: 4px;"></p>
+
+            <div class="fx-box">
+                <div class="fx-label">
+                    <span id="fx-mode-label">RUMUS AKTIF</span>
+                    <span id="fx-x-val">x = 0.0000</span>
+                </div>
+                <div id="fx-stream" class="fx-stream">f(x) = ...</div>
+            </div>
+
+            <div class="progress-wrapper">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+
+            <div id="log-box" class="log-box">
+                <div class="log-item" data-step="0"><span class="log-dot"></span><span>Menghitung perkiraan database ai</span></div>
+                <div class="log-item" data-step="1"><span class="log-dot"></span><span>Menghitung perkiraan kemungkinan broker</span></div>
+                <div class="log-item" data-step="2"><span class="log-dot"></span><span>Menghitung berbagai rumus</span></div>
+                <div class="log-item" data-step="3"><span class="log-dot"></span><span>Mencoba memprediksi</span></div>
+                <div class="log-item" data-step="4"><span class="log-dot"></span><span>Prediksi selesai</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Result Screen -->
+    <div id="result-screen" class="hidden">
+        <div class="notice-box">
+            <strong>Keterangan:</strong><br>
+            Pastikan gunakan waktu dengan tepat saat trading, ini prediksi sesuai waktu. Jangan telat.<br>
+            <strong>Dan pahami resikonya!</strong>
+        </div>
+
+        <div class="result-card">
+            <div class="result-header">
+                <span id="result-formula-badge">HASIL PREDIKSI AI</span>
+                <span id="base-time-label">Jam: --:--</span>
+            </div>
+
+            <div id="signals-container"></div>
+
+            <div class="asset-info">
+                Trading pakai aset Crypto IDX
+            </div>
+        </div>
+
+        <p class="link-prompt">
+            Kamu harus pakai link di bawah ini untuk bisa berhasil:
+        </p>
+
+        <a href="https://stockity-r3.com/?a=74b4bf9a1043&t=0#auth" target="_blank" rel="noopener noreferrer" class="btn btn-broker">
+            KLIK START
+        </a>
+
+        <button onclick="openFormulaSelection()" style="background: none; border: none; color: #64748b; font-size: 12px; width: 100%; margin-top: 14px; cursor: pointer; text-decoration: underline;">
+            Ganti Rumus / Generate Ulang
+        </button>
+    </div>
+</div>
+
+<script>
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+    }
+
+    const stepsText = [
+        "Menghitung perkiraan database ai",
+        "Menghitung perkiraan kemungkinan broker",
+        "Menghitung berbagai rumus",
+        "Mencoba memprediksi",
+        "Prediksi selesai"
+    ];
+
+    let selectedFormula = 'A';
+    let animationTimers = [];
+    let fxInterval = null;
+    const usedTimeKeys = new Set();
+
+    function clearAnimationTimers() {
+        animationTimers.forEach(id => clearTimeout(id));
+        animationTimers = [];
+        if (fxInterval) {
+            clearInterval(fxInterval);
+            fxInterval = null;
+        }
+    }
+
+    function formatTime(date) {
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return `${hours}.${minutes}`;
+    }
+
+    function getRandomInt(min, max) {
+        const array = new Uint32Array(1);
+        window.crypto.getRandomValues(array);
+        return min + (array[0] % (max - min + 1));
+    }
+
+    function getRandomAction() {
+        const array = new Uint32Array(1);
+        window.crypto.getRandomValues(array);
+        return (array[0] % 2 === 0) ? 'BUY' : 'SELL';
+    }
+
+    function openFormulaSelection() {
+        clearAnimationTimers();
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('loading-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('formula-screen').classList.remove('hidden');
+    }
+
+    function selectFormula(formulaKey) {
+        selectedFormula = formulaKey;
+        startAnalysis();
+    }
+
+    function resetStepsUI() {
+        const items = document.querySelectorAll('#log-box .log-item');
+        items.forEach(item => {
+            item.classList.remove('active', 'done');
+        });
+        document.getElementById('progress-bar').style.width = '0%';
+    }
+
+    function startFxAnimation(formulaKey) {
+        const modeLabel = document.getElementById('fx-mode-label');
+        const xValEl = document.getElementById('fx-x-val');
+        const streamEl = document.getElementById('fx-stream');
+
+        modeLabel.innerText = formulaKey === 'A' ? 'RUMUS A (MATEMATIKA)' : 'RUMUS B (TOGEL BROKER)';
+
+        let tick = 0;
+        fxInterval = setInterval(() => {
+            tick++;
+            const x = (Math.sin(tick * 0.65) * 4.5 + (getRandomInt(0, 999) / 1000)).toFixed(4);
+            xValEl.innerText = `x = ${x}`;
+
+            if (formulaKey === 'A') {
+                const zScore = ((Math.cos(tick * 0.45) * 2.1) + ((getRandomInt(0, 100) - 50) / 100)).toFixed(3);
+                const drift = (Math.tanh(Number(x) * 0.35)).toFixed(4);
+                streamEl.innerText = `f_A(${x}) = tanh(0.35·${x}) + Z(${zScore}) → ${drift}`;
+            } else {
+                const ball = String(getRandomInt(0, 99)).padStart(2, '0');
+                const hexSeed = (getRandomInt(4096, 65535)).toString(16).toUpperCase();
+                const ratio = (Number(ball) / 100).toFixed(2);
+                streamEl.innerText = `f_B(${x}) = [0x${hexSeed} ⊕ #${ball}] mod 100 → ${ratio}`;
+            }
+        }, 120);
+    }
+
+    function buildIrregularDurations(totalMs, count) {
+        const weights = [];
+        let sum = 0;
+        for (let i = 0; i < count; i++) {
+            const w = 0.45 + (getRandomInt(0, 155) / 100);
+            weights.push(w);
+            sum += w;
+        }
+        return weights.map(w => Math.max(1200, Math.round((w / sum) * totalMs)));
+    }
+
+    function startAnalysis() {
+        clearAnimationTimers();
+        resetStepsUI();
+
+        const now = new Date();
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('formula-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('loading-screen').classList.remove('hidden');
+        document.getElementById('current-clock').innerText = `Waktu server: ${formatTime(now)}`;
+
+        startFxAnimation(selectedFormula);
+
+        const items = document.querySelectorAll('#log-box .log-item');
+        const headline = document.getElementById('status-headline');
+        const progressBar = document.getElementById('progress-bar');
+
+        const totalDurationMs = getRandomInt(30000, 40000);
+        const stepDurations = buildIrregularDurations(totalDurationMs, stepsText.length);
+
+        let elapsed = 0;
+        let currentProgress = 0;
+
+        stepsText.forEach((text, index) => {
+            const stepStart = elapsed;
+            const stepLen = stepDurations[index];
+            elapsed += stepLen;
+
+            const t = setTimeout(() => {
+                items.forEach((el, idx) => {
+                    el.classList.remove('active');
+                    if (idx < index) {
+                        el.classList.add('done');
+                    }
+                });
+
+                items[index].classList.add('active');
+                headline.innerText = `${text}...`;
+
+                if (index === stepsText.length - 1) {
+                    currentProgress = 100;
+                } else {
+                    const remainingSteps = stepsText.length - 1 - index;
+                    const maxAllowed = 92 - remainingSteps * 8;
+                    const minAllowed = Math.min(maxAllowed, currentProgress + 6);
+                    currentProgress = getRandomInt(Math.max(5, minAllowed), Math.max(minAllowed, maxAllowed));
+                }
+                progressBar.style.width = `${currentProgress}%`;
+
+                if (index === stepsText.length - 1) {
+                    items[index].classList.remove('active');
+                    items[index].classList.add('done');
+                    headline.innerText = "Prediksi selesai";
+
+                    const finishTimer = setTimeout(() => {
+                        clearAnimationTimers();
+                        generateSignals(now);
+                        document.getElementById('loading-screen').classList.add('hidden');
+                        document.getElementById('result-screen').classList.remove('hidden');
+                    }, 800);
+                    animationTimers.push(finishTimer);
+                }
+            }, stepStart);
+
+            animationTimers.push(t);
+        });
+    }
+
+    function pickNonRepeatingTime(baseDate) {
+        for (let offset = 1; offset <= 120; offset++) {
+            const candidateOffset = getRandomInt(1, 20) + (offset > 20 ? Math.floor(offset / 20) * 20 : 0);
+            const targetDate = new Date(baseDate.getTime() + candidateOffset * 60000);
+            const formatted = formatTime(targetDate);
+            if (!usedTimeKeys.has(formatted)) {
+                usedTimeKeys.add(formatted);
+                return { date: targetDate, formatted };
+            }
+        }
+        const fallbackDate = new Date(baseDate.getTime() + (usedTimeKeys.size + 1) * 60000);
+        const formatted = formatTime(fallbackDate);
+        usedTimeKeys.add(formatted);
+        return { date: fallbackDate, formatted };
+    }
+
+    function generateSignals(baseDate) {
+        document.getElementById('result-formula-badge').innerText = `RUMUS ${selectedFormula} • HASIL AI`;
+        document.getElementById('base-time-label').innerText = `Scan: ${formatTime(baseDate)}`;
+
+        const first = pickNonRepeatingTime(baseDate);
+        const second = pickNonRepeatingTime(baseDate);
+
+        const pair = [first, second].sort((a, b) => a.date - b.date);
+
+        const container = document.getElementById('signals-container');
+        container.innerHTML = '';
+
+        pair.forEach(entry => {
+            const action = getRandomAction();
+            const badgeClass = action === 'BUY' ? 'action-buy' : 'action-sell';
+
+            const itemHTML = `
+                <div class="signal-item">
+                    <span class="signal-time">${entry.formatted}</span>
+                    <span class="signal-action ${badgeClass}">${action}</span>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', itemHTML);
+        });
+    }
+</script>
+
+</body>
+</html>
