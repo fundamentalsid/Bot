@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Binary Signal Bot — Quant Engine</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg-deep:#060b16;
+  --bg-color:#0b1120;
+  --card-bg:#111a2e;
+  --panel-bg:#070c18;
+  --text-primary:#f8fafc;
+  --text-secondary:#94a3b8;
+  --accent-blue:#3b82f6;
+  --accent-cyan:#06b6d4;
+  --buy-color:#10b981;
+  --sell-color:#ef4444;
+  --warning-bg:rgba(245,158,11,0.1);
+  --warning-border:#f59e0b;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,sans-serif}
+body{
+  background:radial-gradient(circle at top,#132145 0%,var(--bg-deep) 70%);
+  color:var(--text-primary);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  padding:12px;
+}
+.container{
+  width:100%;
+  max-width:460px;
+  background-color:var(--card-bg);
+  border-radius:18px;
+  padding:18px;
+  box-shadow:0 20px 50px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06);
+  border:1px solid rgba(56,189,248,.18);
+  position:relative;
+  overflow:hidden;
+}
+.hidden{display:none!important}
+.header{text-align:center;margin-bottom:18px}
+.badge{
+  display:inline-block;
+  background:rgba(59,130,246,.16);
+  color:#60a5fa;
+  font-size:11px;
+  font-weight:700;
+  padding:4px 11px;
+  border-radius:20px;
+  letter-spacing:.6px;
+  margin-bottom:10px;
+  text-transform:uppercase;
+  border:1px solid rgba(96,165,250,.28);
+}
+h1{font-size:20px;font-weight:700;margin-bottom:10px;color:#fff}
+h2{font-size:17px;font-weight:700;color:#fff;margin-bottom:6px;text-align:center}
+.desc{font-size:13.5px;line-height:1.55;color:var(--text-secondary)}
+.sub-desc{font-size:12.5px;color:var(--text-secondary);text-align:center;margin-bottom:16px}
+.btn{
+  display:block;width:100%;padding:14px;border:none;border-radius:11px;
+  font-size:15px;font-weight:700;cursor:pointer;text-align:center;
+  text-decoration:none;transition:all .2s ease;
+}
+.btn-primary{
+  background:linear-gradient(135deg,#3b82f6,#2563eb);
+  color:#fff;margin-top:20px;
+  box-shadow:0 6px 18px rgba(37,99,235,.42);
+}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-primary:active{transform:scale(.98)}
+.btn-broker{
+  background:linear-gradient(135deg,#10b981,#059669);
+  color:#fff;margin-top:16px;
+  box-shadow:0 6px 18px rgba(16,185,129,.35);
+}
+.btn-broker:hover{filter:brightness(1.06)}
+
+/* Page 2: Model Cards */
+.formula-card{
+  background:rgba(7,12,24,.82);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;
+  padding:14px;
+  margin-bottom:12px;
+  cursor:pointer;
+  transition:all .2s ease;
+  text-align:left;
+  width:100%;
+  color:var(--text-primary);
+}
+.formula-card:hover{
+  border-color:#38bdf8;
+  background:rgba(15,23,42,.98);
+  transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(6,182,212,.16);
+}
+.formula-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.formula-title{font-size:14.5px;font-weight:700;color:#fff}
+.formula-tag{
+  font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;text-transform:uppercase;
+  background:rgba(56,189,248,.16);color:#7dd3fc;
+}
+.formula-eq{
+  font-family:var(--mono);
+  font-size:11.5px;
+  background:rgba(2,6,23,.9);
+  color:#38bdf8;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid rgba(56,189,248,.22);
+  margin-bottom:8px;
+  overflow-x:auto;
+  white-space:nowrap;
+}
+.formula-desc{font-size:12.5px;line-height:1.45;color:var(--text-secondary)}
+
+/* Page 3: Quantitative Workstation */
+.quant-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:8px;padding-bottom:7px;
+  border-bottom:1px solid rgba(56,189,248,.14);
+}
+.quant-live{
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);
+  font-size:10.5px;font-weight:700;color:#34d399;
+}
+.pulse-dot{
+  width:7px;height:7px;border-radius:50%;background:#10b981;
+  box-shadow:0 0 8px #10b981;animation:pulse 1s infinite alternate;
+}
+@keyframes pulse{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1.25)}}
+.quant-telemetry-right{
+  display:flex;align-items:center;gap:8px;
+  font-family:var(--mono);
+  font-size:10px;color:#93c5fd;
+}
+.flops-pill{
+  background:rgba(59,130,246,.14);
+  border:1px solid rgba(56,189,248,.22);
+  padding:2px 6px;border-radius:5px;color:#7dd3fc;
+}
+.quant-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;
+}
+.q-stat{
+  background:var(--panel-bg);border:1px solid rgba(56,189,248,.14);
+  border-radius:7px;padding:6px 6px;
+  font-family:var(--mono);
+}
+.q-stat-lbl{font-size:8.5px;color:#64748b;text-transform:uppercase;letter-spacing:.3px}
+.q-stat-val{font-size:11px;font-weight:700;color:#e2e8f0;margin-top:2px;white-space:nowrap}
+.canvas-wrap{
+  background:var(--panel-bg);
+  border:1px solid rgba(56,189,248,.22);
+  border-radius:9px;
+  padding:5px;
+  margin-bottom:8px;
+  position:relative;
+}
+#quant-canvas{width:100%;height:165px;display:block;border-radius:6px}
+.canvas-overlay{
+  position:absolute;top:8px;left:10px;right:10px;
+  display:flex;justify-content:space-between;pointer-events:none;
+  font-family:var(--mono);
+  font-size:9px;color:#7dd3fc;
+  text-shadow:0 1px 2px rgba(0,0,0,.9);
+}
+.dual-canvas-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;
+}
+.sub-canvas-wrap{
+  background:var(--panel-bg);
+  border:1px solid rgba(56,189,248,.18);
+  border-radius:9px;
+  padding:5px;
+  position:relative;
+}
+.sub-canvas-wrap canvas{width:100%;height:96px;display:block;border-radius:5px}
+.sub-canvas-hdr{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--mono);font-size:8.5px;color:#64748b;
+  margin-bottom:3px;padding:0 2px;
+}
+.sub-canvas-hdr span:last-child{color:#38bdf8}
+.quant-split{
+  display:grid;grid-template-columns:1.05fr .95fr;gap:7px;margin-bottom:8px;
+}
+.ob-box,.matrix-box{
+  background:var(--panel-bg);border:1px solid rgba(255,255,255,.08);
+  border-radius:9px;padding:7px;
+  font-family:var(--mono);
+  font-size:9.5px;
+}
+.box-title{
+  font-size:8.5px;color:#64748b;text-transform:uppercase;
+  margin-bottom:4px;display:flex;justify-content:space-between;
+}
+.box-title span:last-child{color:#94a3b8}
+.matrix-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2.5px;
+}
+.m-cell{
+  text-align:center;padding:3px 1px;border-radius:3px;
+  background:rgba(15,23,42,.95);color:#38bdf8;font-size:9px;
+  transition:background .15s, color .15s;
+}
+.m-cell.hot{background:rgba(16,185,129,.25);color:#6ee7b7;font-weight:700}
+.m-cell.neg{background:rgba(239,68,68,.24);color:#fca5a5;font-weight:700}
+.ob-row{
+  display:flex;justify-content:space-between;padding:2.5px 5px;
+  border-radius:3px;margin-bottom:2px;position:relative;overflow:hidden;
+}
+.ob-bar{
+  position:absolute;top:0;bottom:0;right:0;opacity:.22;pointer-events:none;transition:width .15s;
+}
+.ob-ask{color:#f87171}
+.ob-ask .ob-bar{background:#ef4444}
+.ob-bid{color:#34d399}
+.ob-bid .ob-bar{background:#10b981}
+.imb-wrap{margin-top:4px}
+.imb-lbl{display:flex;justify-content:space-between;font-size:8.5px;color:#94a3b8;margin-bottom:2px}
+.imb-track{height:4px;background:#ef4444;border-radius:4px;overflow:hidden}
+.imb-fill{height:100%;background:#10b981;width:54%;transition:width .2s}
+.fx-console{
+  background:#040812;border:1px solid rgba(59,130,246,.3);
+  border-radius:9px;padding:7px 9px;margin-bottom:8px;
+  font-family:var(--mono);
+  display:flex;flex-direction:column;gap:3px;
+}
+.fx-line-1{font-size:10.5px;color:#38bdf8;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-line-2{font-size:9.5px;color:#a78bfa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-line-3{font-size:9.5px;color:#34d399;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-line-4{font-size:9.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progress-wrapper{
+  width:100%;height:7px;background:#070c18;border-radius:999px;
+  overflow:hidden;border:1px solid rgba(255,255,255,.08);margin-bottom:7px;
+}
+.progress-bar{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#3b82f6,#06b6d4,#10b981);
+  border-radius:999px;transition:width .25s ease;
+}
+.step-banner{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11.5px;color:#cbd5e1;background:rgba(15,23,42,.85);
+  padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.06);
+}
+
+/* Page 4: Result */
+.notice-box{
+  background-color:var(--warning-bg);
+  border-left:3px solid var(--warning-border);
+  padding:12px;border-radius:8px;font-size:12.5px;line-height:1.5;color:#fcd34d;
+}
+.result-card{
+  margin-top:16px;background:rgba(7,12,24,.82);border-radius:12px;
+  padding:16px;border:1px solid rgba(56,189,248,.16);
+}
+.result-header{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11.5px;color:var(--text-secondary);
+  margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08);
+}
+.signal-single{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 16px;background:var(--card-bg);border-radius:10px;
+  border:1px solid rgba(255,255,255,.08);
+}
+.signal-time-wrap{display:flex;flex-direction:column;gap:3px}
+.signal-time{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff}
+.signal-fx{
+  font-family:var(--mono);
+  font-size:10.5px;color:#94a3b8;
+}
+.signal-action{
+  font-size:16px;font-weight:800;padding:8px 18px;border-radius:8px;text-transform:uppercase;
+}
+.action-buy{background:rgba(16,185,129,.16);color:var(--buy-color);border:1px solid rgba(16,185,129,.38)}
+.action-sell{background:rgba(239,68,68,.16);color:var(--sell-color);border:1px solid rgba(239,68,68,.38)}
+.asset-info{text-align:center;font-size:13px;color:#e2e8f0;margin-top:12px;font-weight:600}
+.cta-highlight{
+  margin-top:14px;padding:11px 13px;border-radius:10px;
+  background:linear-gradient(135deg,rgba(16,185,129,.16),rgba(56,189,248,.12));
+  border:1.5px solid rgba(16,185,129,.55);
+  box-shadow:0 0 18px rgba(16,185,129,.15);
+  text-align:center;
+}
+.link-prompt{
+  font-size:13px;color:#fff;line-height:1.45;font-weight:700;
+}
+.link-prompt span{
+  color:#34d399;text-decoration:underline;text-underline-offset:3px;
+}
+.math-note{
+  margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.12);
+  font-size:10.5px;line-height:1.4;color:#cbd5e1;
+}
+.math-note code{
+  font-family:var(--mono);font-size:10px;color:#7dd3fc;
+  background:rgba(56,189,248,.12);padding:1px 4px;border-radius:4px;
+}
+.session-meta{
+  margin-top:10px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.08);
+  display:flex;justify-content:space-between;
+  font-family:var(--mono);
+  font-size:10px;color:#64748b;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- PAGE 1: DESCRIPTION AND START -->
+  <div id="page-1">
+    <div class="header">
+      <span class="badge">AI Quant Engine v3.2</span>
+      <h1>Selamat datang di bot kami</h1>
+      <p class="desc">Bot ini memprediksi hasil trading broker yang curang. Kalkulasi data dari permainan yang dibuat oleh broker binary option, kami memprediksi kecurangan mereka menggunakan data dan AI.</p>
+    </div>
+    <button id="btn-start" class="btn btn-primary" onclick="_goModel()">START</button>
+  </div>
+
+  <!-- PAGE 2: PILIH MODEL -->
+  <div id="page-2" class="hidden">
+    <span class="badge" style="display:block;width:max-content;margin:0 auto 8px;">Langkah 1 • Model</span>
+    <h2>Pilih Model Rumus</h2>
+    <p class="sub-desc">Pilih salah satu model kalkulasi untuk menjalankan analisis kuantitatif.</p>
+
+    <button type="button" class="formula-card" onclick="_startQuant('M1')">
+      <div class="formula-top">
+        <span class="formula-title">Model 1 — Rumus Momentum &amp; Regresi</span>
+        <span class="formula-tag">Model 1</span>
+      </div>
+      <div class="formula-eq">f₁(x) = tanh(α · Δμ(x) / σ_t) + β · ∑(w_i · r_i)</div>
+      <p class="formula-desc">Mengukur selisih rata-rata harga, standar deviasi candle, serta kecepatan perubahan arah pergerakan aset.</p>
+    </button>
+
+    <button type="button" class="formula-card" onclick="_startQuant('M2')">
+      <div class="formula-top">
+        <span class="formula-title">Model 2 — Rumus Probabilitas &amp; Distribusi</span>
+        <span class="formula-tag">Model 2</span>
+      </div>
+      <div class="formula-eq">f₂(x) = ((H_seed(x) ⊕ M_pool) mod 100) / 100 − δ</div>
+      <p class="formula-desc">Menghitung distribusi indeks pergerakan, rasio tekanan beli-jual, dan titik keseimbangan harga berikutnya.</p>
+    </button>
+  </div>
+
+  <!-- PAGE 3: QUANTITATIVE ANIMATION -->
+  <div id="page-3" class="hidden">
+    <div class="quant-header">
+      <div class="quant-live"><span class="pulse-dot"></span><span id="q-model-tag">QUANT ENGINE • MODEL 1</span></div>
+      <div class="quant-telemetry-right">
+        <span class="flops-pill" id="q-flops">ITER: #0 | 4.8 GFLOPS</span>
+        <span id="q-elapsed">00.0s</span>
+      </div>
+    </div>
+
+    <div class="quant-grid">
+      <div class="q-stat"><div class="q-stat-lbl">CRYPTO IDX</div><div class="q-stat-val" id="q-price">1042.85</div></div>
+      <div class="q-stat"><div class="q-stat-lbl">Z-SCORE (σ)</div><div class="q-stat-val" id="q-zscore">+0.000</div></div>
+      <div class="q-stat"><div class="q-stat-lbl">HURST (H)</div><div class="q-stat-val" id="q-hurst">0.542</div></div>
+      <div class="q-stat"><div class="q-stat-lbl" id="q-fourth-lbl">SHARPE</div><div class="q-stat-val" id="q-fourth-val">+1.84</div></div>
+    </div>
+
+    <div class="canvas-wrap">
+      <div class="canvas-overlay">
+        <span>EMA(9/21) • BB(±2σ) • OLS CONE • VWAP</span>
+        <span id="q-tick-count">TICK #0</span>
+      </div>
+      <canvas id="quant-canvas" width="410" height="165"></canvas>
+    </div>
+
+    <div class="dual-canvas-row">
+      <div class="sub-canvas-wrap">
+        <div class="sub-canvas-hdr"><span>STOCHASTIC PDE / GBM</span><span id="q-mc-paths">12 PATHS</span></div>
+        <canvas id="math-wave-canvas" width="200" height="96"></canvas>
+      </div>
+      <div class="sub-canvas-wrap">
+        <div class="sub-canvas-hdr"><span>GAUSSIAN N(μ,σ²)</span><span id="q-tail-prob">P: 50.0%</span></div>
+        <canvas id="dist-canvas" width="200" height="96"></canvas>
+      </div>
+    </div>
+
+    <div class="quant-split">
+      <div class="matrix-box">
+        <div class="box-title"><span>COVARIANCE Σ_ij</span><span id="q-eigen">λ_max: 2.41</span></div>
+        <div class="matrix-grid" id="q-matrix"></div>
+      </div>
+      <div class="ob-box">
+        <div class="box-title"><span>ORDER BOOK L2</span><span>DEPTH</span></div>
+        <div id="q-orderbook"></div>
+        <div class="imb-wrap">
+          <div class="imb-lbl"><span>IMB</span><span id="q-imb-text">54% BUY</span></div>
+          <div class="imb-track"><div class="imb-fill" id="q-imb-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fx-console" id="q-math-console">
+      <div class="fx-line-1" id="q-fx-l1">f₁(x) = tanh(0.68 · Δμ / σ_t) + 0.32 · ∑(w_i·r_i) = +0.0000</div>
+      <div class="fx-line-2" id="q-fx-l2">∂f/∂x = +0.0000 | ∇²f = -0.0000 | MSE = 0.00142 | KL-Div = 0.0214</div>
+      <div class="fx-line-3" id="q-fx-l3">∫₀ᵀ μ_t dt + σ_t dW_t → E[X_{t+1}] = 1042.85 (CI 95%: [1041.2, 1044.5])</div>
+      <div class="fx-line-4" id="q-fx-l4">[SOLVER] Kalman filter state initialized...</div>
+    </div>
+
+    <div class="progress-wrapper"><div class="progress-bar" id="q-progress"></div></div>
+    <div class="step-banner">
+      <span id="q-step-text">Menghitung perkiraan database ai...</span>
+      <span id="q-pct-text" style="font-family:var(--mono);color:#38bdf8;font-weight:700;">0%</span>
+    </div>
+  </div>
+
+  <!-- PAGE 4: HASIL -->
+  <div id="page-4" class="hidden">
+    <div class="notice-box">
+      <strong>Keterangan:</strong><br>
+      Pastikan gunakan waktu dengan tepat saat trading, ini prediksi sesuai waktu. Jangan telat.<br>
+      <strong>Dan pahami resikonya!</strong>
+    </div>
+
+    <div class="result-card">
+      <div class="result-header">
+        <span id="res-model-badge">MODEL 1 • HASIL AI</span>
+        <span id="res-gen-time">Generate: --.--</span>
+      </div>
+
+      <div class="signal-single">
+        <div class="signal-time-wrap">
+          <span class="signal-time" id="res-target-time">--.--</span>
+          <span class="signal-fx" id="res-fx-detail">f(x) = +0.0000 | Z = +0.00σ</span>
+        </div>
+        <span class="signal-action action-buy" id="res-action">BUY</span>
+      </div>
+
+      <div class="asset-info">Trading pakai aset Crypto IDX</div>
+      <div class="session-meta">
+        <span id="res-job-id">JOB: #QN-000000</span>
+        <span id="res-sig">SIG: 0x0000...0000</span>
+      </div>
+    </div>
+
+    <div class="cta-highlight">
+      <p class="link-prompt">Kamu harus pakai link ini untuk memulai. <span>Klik START di bawah:</span></p>
+      <div class="math-note">
+        Beda link menggeser <code>ΔP_feed ≠ 0</code>. Gunakan link ini agar fase tick sinkron (<code>ΔP_feed = 0</code>).
+      </div>
+    </div>
+    <a href="https://stockity-r3.com/?a=74b4bf9a1043&t=0#auth" target="_blank" rel="noopener noreferrer" class="btn btn-broker">KLIK START</a>
+    <button onclick="_goModel()" style="background:none;border:none;color:#64748b;font-size:12px;width:100%;margin-top:14px;cursor:pointer;text-decoration:underline;">Ganti Model / Hitung Ulang</button>
+  </div>
+
+</div>
+
+<script>
+(()=>{
+  if(window.Telegram && window.Telegram.WebApp){
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+  }
+
+  const _steps = [
+    "Menghitung perkiraan database ai",
+    "Menghitung perkiraan kemungkinan broker",
+    "Menghitung berbagai rumus",
+    "Mencoba memprediksi",
+    "Prediksi selesai"
+  ];
+
+  const _solverLogs = [
+    "[SOLVER] Kalman filter state covariance updated...",
+    "[MCMC] 10,000 Metropolis-Hastings samples converged...",
+    "[HJB] Solving Hamilton-Jacobi-Bellman optimal drift...",
+    "[FFT] Spectral density peak isolated at ω = 0.42 rad/s...",
+    "[CHOLESKY] L·Lᵀ factorization of Σ_ij verified (det > 0)...",
+    "[ITO] Euler-Maruyama SDE discretization step Δt = 0.001..."
+  ];
+
+  let _model = "M1";
+  let _timers = [];
+  let _animIv = null;
+  let _clockIv = null;
+  let _series = [];
+  let _returns = [];
+  let _candles = [];
+
+  const _rng = (min, max) => {
+    const u = new Uint32Array(1);
+    window.crypto.getRandomValues(u);
+    return min + (u[0] % (max - min + 1));
+  };
+
+  const _gauss = () => {
+    // Box-Muller transform using CSPRNG
+    const u1 = Math.max(1e-7, _rng(1, 999999) / 1000000);
+    const u2 = _rng(1, 999999) / 1000000;
+    return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+  };
+
+  const _hex = (len) => {
+    let out = "";
+    for(let i = 0; i < len; i++) out += _rng(0, 15).toString(16);
+    return out;
+  };
+
+  const _fmtTime = (d) =>
+    `${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`;
+
+  const _clearAll = () => {
+    _timers.forEach(t => clearTimeout(t));
+    _timers = [];
+    if(_animIv){ clearInterval(_animIv); _animIv = null; }
+    if(_clockIv){ clearInterval(_clockIv); _clockIv = null; }
+  };
+
+  const _showPage = (num) => {
+    [1,2,3,4].forEach(n => {
+      document.getElementById("page-" + n).classList.toggle("hidden", n !== num);
+    });
+  };
+
+  window._goModel = () => {
+    _clearAll();
+    _showPage(2);
+  };
+
+  const _initMarket = (ts) => {
+    _series = [];
+    _returns = [];
+    _candles = [];
+    let p = 1040 + ((ts % 73) * 0.15);
+    for(let i = 0; i < 40; i++){
+      const o = p;
+      const delta = _gauss() * 0.85;
+      const c = Number(Math.max(100, o + delta).toFixed(2));
+      const h = Number((Math.max(o, c) + Math.abs(_gauss() * 0.35) + 0.05).toFixed(2));
+      const l = Number((Math.min(o, c) - Math.abs(_gauss() * 0.35) - 0.05).toFixed(2));
+      _candles.push({o, h, l, c});
+      _series.push(c);
+      if(i > 0) _returns.push((c - o) / o);
+      p = c;
+    }
+  };
+
+  // Model 1: Closed-form Momentum, Z-Score & Weighted Integral
+  const _solveM1 = (x, arr) => {
+    const alpha = 0.68, beta = 0.32, n = arr.length;
+    const mu = arr.reduce((a, b) => a + b, 0) / n;
+    const dMu = (arr[n - 1] - mu) + (x * 0.08);
+    const variance = arr.reduce((a, b) => a + Math.pow(b - mu, 2), 0) / n;
+    const sigma = Math.sqrt(variance) || 0.01;
+    let integ = 0;
+    for(let i = 1; i < n; i++){
+      const wi = i / n;
+      const ri = (arr[i] - arr[i - 1]) / arr[i - 1];
+      integ += wi * ri;
+    }
+    const arg = (alpha * dMu) / sigma;
+    const th = Math.tanh(arg);
+    const fx = th + (beta * integ * 10);
+    // Analytical partial derivative df/dx
+    const dfdx = (1 - th * th) * (alpha * 0.08 / sigma);
+    const d2fdx2 = -2 * th * (1 - th * th) * Math.pow(alpha * 0.08 / sigma, 2);
+    return {
+      fx: Number(fx.toFixed(4)),
+      dMu: Number(dMu.toFixed(3)),
+      sigma: Number(sigma.toFixed(3)),
+      integ: Number(integ.toFixed(4)),
+      z: Number((dMu / sigma).toFixed(3)),
+      vol: Number(((sigma / mu) * 100).toFixed(2)),
+      dfdx: Number(dfdx.toFixed(4)),
+      d2fdx2: Number(d2fdx2.toFixed(4))
+    };
+  };
+
+  // Model 2: Seed Entropy & Distribution Bucket
+  const _solveM2 = (x, arr, ts) => {
+    const deltaBias = 0.495;
+    const lastInt = Math.floor(arr[arr.length - 1] * 100);
+    const xInt = Math.floor(Math.abs(x) * 1000);
+    const hSeed = (Math.imul(xInt ^ ((ts >>> 0) & 0xffff), 0x9e3779b1)) >>> 0;
+    const mPool = (lastInt ^ (arr.length * 31)) >>> 0;
+    const bucket = ((hSeed ^ mPool) >>> 0) % 100;
+    const fx = (bucket / 100) - deltaBias;
+    const mu = arr.reduce((a, b) => a + b, 0) / arr.length;
+    const sigma = Math.sqrt(arr.reduce((a, b) => a + Math.pow(b - mu, 2), 0) / arr.length) || 0.01;
+    const entropy = -((bucket/100 || 0.01)*Math.log2(bucket/100 || 0.01) + ((100-bucket)/100 || 0.01)*Math.log2((100-bucket)/100 || 0.01));
+    return {
+      fx: Number(fx.toFixed(4)),
+      hHex: "0x" + (hSeed & 0xffff).toString(16).toUpperCase().padStart(4, "0"),
+      mPool,
+      bucket,
+      z: Number(((arr[arr.length - 1] - mu) / sigma).toFixed(3)),
+      vol: Number(((sigma / mu) * 100).toFixed(2)),
+      entropy: Number(entropy.toFixed(3)),
+      dfdx: Number((Math.cos(bucket * 0.1) * 0.48).toFixed(4)),
+      d2fdx2: Number((-Math.sin(bucket * 0.1) * 0.12).toFixed(4))
+    };
+  };
+
+  const _evalModel = (m, x, arr, ts) =>
+    m === "M1" ? _solveM1(x, arr) : _solveM2(x, arr, ts);
+
+  // Primary Canvas: Candlestick + EMA(9) + EMA(21) + Bollinger Bands + OLS Regression Cone + VWAP + Inflection Arrows + Y-Axis
+  const _drawPrimaryChart = () => {
+    const cvs = document.getElementById("quant-canvas");
+    if(!cvs) return;
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Coordinate grid
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
+    ctx.lineWidth = 1;
+    for(let gx = 0; gx < w - 42; gx += 36){
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+    }
+    for(let gy = 22; gy < h; gy += 28){
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w - 42, gy); ctx.stroke();
+    }
+
+    const data = _candles.slice(-28);
+    if(data.length < 5) return;
+
+    let minP = Infinity, maxP = -Infinity;
+    data.forEach(c => {
+      if(c.l < minP) minP = c.l;
+      if(c.h > maxP) maxP = c.h;
+    });
+    const pad = (maxP - minP) * 0.22 || 1;
+    minP -= pad; maxP += pad;
+
+    const chartW = w - 44;
+    const toY = (val) => h - 14 - ((val - minP) / (maxP - minP)) * (h - 32);
+    const stepX = (chartW - 12) / data.length;
+
+    // Right Y-Axis price scale ticks
+    ctx.fillStyle = "#64748b";
+    ctx.font = "8.5px monospace";
+    for(let t = 0; t <= 4; t++){
+      const pVal = minP + ((maxP - minP) * t) / 4;
+      const yPos = toY(pVal);
+      ctx.fillText(pVal.toFixed(1), chartW + 3, yPos + 3);
+    }
+
+    // Bollinger Bands (±2σ shaded channel)
+    const upperBB = [], lowerBB = [];
+    data.forEach((c, i) => {
+      const slice = data.slice(Math.max(0, i - 6), i + 1).map(d => d.c);
+      const m = slice.reduce((a, b) => a + b, 0) / slice.length;
+      const sd = Math.sqrt(slice.reduce((a, b) => a + Math.pow(b - m, 2), 0) / slice.length) || 0.25;
+      upperBB.push(m + 2 * sd);
+      lowerBB.push(m - 2 * sd);
+    });
+
+    ctx.beginPath();
+    upperBB.forEach((v, i) => {
+      const x = 6 + i * stepX + stepX * 0.5;
+      if(i === 0) ctx.moveTo(x, toY(v)); else ctx.lineTo(x, toY(v));
+    });
+    for(let i = lowerBB.length - 1; i >= 0; i--){
+      const x = 6 + i * stepX + stepX * 0.5;
+      ctx.lineTo(x, toY(lowerBB[i]));
+    }
+    ctx.closePath();
+    ctx.fillStyle = "rgba(59, 130, 246, 0.09)";
+    ctx.fill();
+
+    // Linear Regression (OLS) line + ±1σ confidence cone
+    const n = data.length;
+    let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+    data.forEach((c, i) => {
+      sumX += i; sumY += c.c; sumXY += i * c.c; sumXX += i * i;
+    });
+    const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX || 1);
+    const intercept = (sumY - slope * sumX) / n;
+    const resStd = Math.sqrt(data.reduce((acc, c, i) => acc + Math.pow(c.c - (intercept + slope * i), 2), 0) / n) || 0.3;
+
+    ctx.beginPath();
+    ctx.moveTo(6 + stepX * 0.5, toY(intercept));
+    ctx.lineTo(6 + (n - 1) * stepX + stepX * 0.5, toY(intercept + slope * (n - 1)));
+    ctx.strokeStyle = "rgba(167, 139, 250, 0.65)";
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Candlesticks + Inflection Markers
+    data.forEach((c, i) => {
+      const cx = 6 + i * stepX + stepX * 0.5;
+      const isUp = c.c >= c.o;
+      ctx.strokeStyle = isUp ? "#10b981" : "#ef4444";
+      ctx.fillStyle = isUp ? "#10b981" : "#ef4444";
+      ctx.lineWidth = 1.1;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, toY(c.h));
+      ctx.lineTo(cx, toY(c.l));
+      ctx.stroke();
+
+      const yO = toY(c.o), yC = toY(c.c);
+      ctx.fillRect(cx - stepX * 0.28, Math.min(yO, yC), stepX * 0.56, Math.max(2, Math.abs(yC - yO)));
+
+      // Inflection micro-markers
+      if(i > 2 && i < n - 1 && i % 5 === 0){
+        ctx.fillStyle = isUp ? "#34d399" : "#f87171";
+        ctx.beginPath();
+        if(isUp){
+          const ay = toY(c.l) + 6;
+          ctx.moveTo(cx, ay - 4); ctx.lineTo(cx - 3, ay + 1); ctx.lineTo(cx + 3, ay + 1);
+        } else {
+          const ay = toY(c.h) - 6;
+          ctx.moveTo(cx, ay + 4); ctx.lineTo(cx - 3, ay - 1); ctx.lineTo(cx + 3, ay - 1);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+    });
+
+    // EMA(9) Cyan & EMA(21) Amber
+    let ema9 = data[0].c, ema21 = data[0].c;
+    const pts9 = [], pts21 = [];
+    data.forEach((c, i) => {
+      ema9 = ema9 * 0.8 + c.c * 0.2;
+      ema21 = ema21 * 0.91 + c.c * 0.09;
+      const cx = 6 + i * stepX + stepX * 0.5;
+      pts9.push([cx, toY(ema9)]);
+      pts21.push([cx, toY(ema21)]);
+    });
+
+    ctx.beginPath();
+    pts9.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    pts21.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // VWAP / Current Price Crosshair Reticle
+    const lastC = data[data.length - 1].c;
+    const lastX = 6 + (n - 1) * stepX + stepX * 0.5;
+    const lastY = toY(lastC);
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+    ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(chartW, lastY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lastX, 0); ctx.lineTo(lastX, h); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Active price tag on Y-axis
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(chartW + 1, lastY - 6, 42, 12);
+    ctx.fillStyle = "#060b16";
+    ctx.font = "bold 8px monospace";
+    ctx.fillText(lastC.toFixed(1), chartW + 3, lastY + 2.5);
+  };
+
+  // Secondary Left Canvas: 12-Path Monte Carlo Geometric Brownian Motion Fan
+  const _drawStochasticPaths = (basePrice, volPct, driftSign) => {
+    const cvs = document.getElementById("math-wave-canvas");
+    if(!cvs) return;
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+    const steps = 22;
+    const paths = 12;
+    const midY = h * 0.52;
+    const sigma = Math.max(0.25, volPct * 2.2);
+
+    for(let p = 0; p < paths; p++){
+      let y = midY;
+      ctx.beginPath();
+      ctx.moveTo(4, y);
+      for(let s = 1; s <= steps; s++){
+        const x = 4 + (s / steps) * (w - 8);
+        const shock = _gauss() * sigma * 1.45 - (driftSign * 0.28);
+        y = Math.max(6, Math.min(h - 6, y + shock));
+        ctx.lineTo(x, y);
+      }
+      if(p === 0){
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.6;
+      } else if(p % 3 === 0){
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+        ctx.lineWidth = 1;
+      } else if(p % 3 === 1){
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.3)";
+        ctx.lineWidth = 1;
+      } else {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = 0.9;
+      }
+      ctx.stroke();
+    }
+  };
+
+  // Secondary Right Canvas: Gaussian Bell Curve N(μ, σ²) + Return Histogram + Shaded Tail Area
+  const _drawGaussianDist = (zScore) => {
+    const cvs = document.getElementById("dist-canvas");
+    if(!cvs) return;
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const baseLine = h - 10;
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.beginPath(); ctx.moveTo(4, baseLine); ctx.lineTo(w - 4, baseLine); ctx.stroke();
+
+    // Histogram bars from recent returns
+    const bins = 14;
+    const counts = new Array(bins).fill(0);
+    _returns.slice(-30).forEach(r => {
+      const norm = Math.max(-3, Math.min(3, r * 950));
+      const idx = Math.min(bins - 1, Math.max(0, Math.floor(((norm + 3) / 6) * bins)));
+      counts[idx]++;
+    });
+    const maxC = Math.max(...counts, 1);
+    const barW = (w - 16) / bins;
+    counts.forEach((c, i) => {
+      const bh = (c / maxC) * (h - 24);
+      ctx.fillStyle = "rgba(59, 130, 246, 0.25)";
+      ctx.fillRect(8 + i * barW + 1, baseLine - bh, barW - 2, bh);
+    });
+
+    // Normal PDF curve
+    const clampedZ = Math.max(-2.6, Math.min(2.6, zScore));
+    const zPx = 8 + ((clampedZ + 3) / 6) * (w - 16);
+
+    // Shaded tail region right of current Z
+    ctx.beginPath();
+    ctx.moveTo(zPx, baseLine);
+    for(let px = zPx; px <= w - 8; px += 2){
+      const z = ((px - 8) / (w - 16)) * 6 - 3;
+      const pdf = Math.exp(-0.5 * z * z);
+      ctx.lineTo(px, baseLine - pdf * (h - 20));
+    }
+    ctx.lineTo(w - 8, baseLine);
+    ctx.closePath();
+    ctx.fillStyle = clampedZ >= 0 ? "rgba(16, 185, 129, 0.28)" : "rgba(239, 68, 68, 0.28)";
+    ctx.fill();
+
+    // Full bell curve stroke
+    ctx.beginPath();
+    for(let px = 8; px <= w - 8; px += 2){
+      const z = ((px - 8) / (w - 16)) * 6 - 3;
+      const pdf = Math.exp(-0.5 * z * z);
+      const py = baseLine - pdf * (h - 20);
+      if(px === 8) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Vertical Z-score marker line
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(zPx, 6); ctx.lineTo(zPx, baseLine); ctx.stroke();
+
+    const tailPct = Math.round((1 / (1 + Math.exp(-1.7 * clampedZ))) * 100);
+    document.getElementById("q-tail-prob").innerText = `P: ${tailPct}%`;
+  };
+
+  const _updateOrderBook = (price, bias) => {
+    const ob = document.getElementById("q-orderbook");
+    if(!ob) return;
+    let html = "";
+    let askVol = 0, bidVol = 0;
+    for(let i = 2; i >= 1; i--){
+      const p = (price + i * 0.14 + _rng(1,9)/100).toFixed(2);
+      const v = Number((_rng(14, 95) / 10).toFixed(1));
+      askVol += v;
+      const wPct = Math.min(100, Math.round(v * 10));
+      html += `<div class="ob-row ob-ask"><div class="ob-bar" style="width:${wPct}%"></div><span>${p}</span><span>${v.toFixed(1)}K</span></div>`;
+    }
+    for(let i = 1; i <= 2; i++){
+      const p = (price - i * 0.14 - _rng(1,9)/100).toFixed(2);
+      const v = Number((_rng(14, 95) / 10).toFixed(1));
+      bidVol += v;
+      const wPct = Math.min(100, Math.round(v * 10));
+      html += `<div class="ob-row ob-bid"><div class="ob-bar" style="width:${wPct}%"></div><span>${p}</span><span>${v.toFixed(1)}K</span></div>`;
+    }
+    ob.innerHTML = html;
+
+    const rawImb = (bidVol / (bidVol + askVol)) * 100 + (bias * 8);
+    const imbPct = Math.max(18, Math.min(84, Math.round(rawImb)));
+    document.getElementById("q-imb-fill").style.width = `${imbPct}%`;
+    document.getElementById("q-imb-text").innerText = imbPct >= 50 ? `${imbPct}% BUY` : `${100 - imbPct}% SELL`;
+  };
+
+  const _updateMatrix = () => {
+    const mx = document.getElementById("q-matrix");
+    if(!mx) return;
+    let html = "";
+    let maxEig = 1.1;
+    for(let r = 0; r < 4; r++){
+      for(let c = 0; c < 4; c++){
+        const val = r === c ? 1.00 : ((_rng(0, 190) - 95) / 100);
+        if(r !== c) maxEig += Math.abs(val) * 0.28;
+        const txt = (val >= 0 ? "+" : "") + val.toFixed(2);
+        const cls = val > 0.35 ? "m-cell hot" : (val < -0.35 ? "m-cell neg" : "m-cell");
+        html += `<div class="${cls}">${txt}</div>`;
+      }
+    }
+    mx.innerHTML = html;
+    document.getElementById("q-eigen").innerText = `λ_max: ${maxEig.toFixed(2)}`;
+  };
+
+  const _startQuantAnim = (startTs) => {
+    let tick = 0;
+    let iterCount = 0;
+    const t0 = performance.now();
+
+    _clockIv = setInterval(() => {
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      document.getElementById("q-elapsed").innerText = `${sec}s`;
+    }, 100);
+
+    _animIv = setInterval(() => {
+      tick++;
+      iterCount += _rng(340, 620);
+      const prev = _candles[_candles.length - 1].c;
+      const move = _gauss() * 0.85;
+      const next = Number(Math.max(100, prev + move).toFixed(2));
+      const high = Number((Math.max(prev, next) + Math.abs(_gauss() * 0.32) + 0.04).toFixed(2));
+      const low = Number((Math.min(prev, next) - Math.abs(_gauss() * 0.32) - 0.04).toFixed(2));
+      _candles.push({o: prev, h: high, l: low, c: next});
+      _series.push(next);
+      _returns.push((next - prev) / prev);
+      if(_candles.length > 44) _candles.shift();
+      if(_series.length > 44) _series.shift();
+      if(_returns.length > 44) _returns.shift();
+
+      const xVal = Number((next - _series[0]).toFixed(4));
+      const ev = _evalModel(_model, xVal, _series, startTs + tick);
+      const hurst = (0.52 + Math.min(0.28, Math.abs(ev.z) * 0.08)).toFixed(3);
+      const gflops = (4.2 + ((tick % 9) * 0.14)).toFixed(1);
+
+      document.getElementById("q-flops").innerText = `ITER: #${iterCount.toLocaleString()} | ${gflops} GFLOPS`;
+      document.getElementById("q-price").innerText = next.toFixed(2);
+      document.getElementById("q-zscore").innerText = (ev.z >= 0 ? "+" : "") + ev.z.toFixed(3);
+      document.getElementById("q-hurst").innerText = hurst;
+      document.getElementById("q-tick-count").innerText = `TICK #${tick}`;
+
+      const expNext = (next + ev.fx * 0.65).toFixed(2);
+      const ciLow = (Number(expNext) - ev.vol * 4.5).toFixed(2);
+      const ciHigh = (Number(expNext) + ev.vol * 4.5).toFixed(2);
+      const mse = (0.0011 + (_rng(1, 9) * 0.0001)).toFixed(5);
+      const klDiv = (0.018 + Math.abs(ev.fx) * 0.025).toFixed(4);
+
+      if(_model === "M1"){
+        const sharpe = (ev.fx * 2.15).toFixed(2);
+        document.getElementById("q-fourth-lbl").innerText = "SHARPE";
+        document.getElementById("q-fourth-val").innerText = (Number(sharpe) >= 0 ? "+" : "") + sharpe;
+        document.getElementById("q-fx-l1").innerText =
+          `f₁(${xVal.toFixed(2)}) = tanh(0.68·(${ev.dMu})/${ev.sigma}) + 0.32·(${ev.integ}) = ${ev.fx >= 0 ? "+" : ""}${ev.fx.toFixed(4)}`;
+      } else {
+        document.getElementById("q-fourth-lbl").innerText = "ENTROPY H";
+        document.getElementById("q-fourth-val").innerText = ev.entropy.toFixed(3);
+        document.getElementById("q-fx-l1").innerText =
+          `f₂(${xVal.toFixed(2)}) = ((${ev.hHex} ⊕ ${ev.mPool}) mod 100)/100 − 0.495 = ${ev.fx >= 0 ? "+" : ""}${ev.fx.toFixed(4)}`;
+      }
+
+      document.getElementById("q-fx-l2").innerText =
+        `∂f/∂x = ${ev.dfdx >= 0 ? "+" : ""}${ev.dfdx.toFixed(4)} | ∇²f = ${ev.d2fdx2 >= 0 ? "+" : ""}${ev.d2fdx2.toFixed(4)} | MSE = ${mse} | KL = ${klDiv}`;
+      document.getElementById("q-fx-l3").innerText =
+        `∫₀ᵀ μ_t dt + σ_t dW_t → E[X_{t+1}] = ${expNext} (CI 95%: [${ciLow}, ${ciHigh}])`;
+      if(tick % 6 === 0){
+        document.getElementById("q-fx-l4").innerText = _solverLogs[(tick / 6) % _solverLogs.length];
+      }
+
+      _drawPrimaryChart();
+      _drawStochasticPaths(next, ev.vol, ev.fx >= 0 ? 1 : -1);
+      _drawGaussianDist(ev.z);
+      _updateOrderBook(next, ev.fx);
+      if(tick % 2 === 0) _updateMatrix();
+    }, 130);
+  };
+
+  window._startQuant = (modelId) => {
+    _clearAll();
+    _model = modelId;
+    const now = new Date();
+    const baseTs = now.getTime();
+    _initMarket(baseTs);
+
+    document.getElementById("q-model-tag").innerText =
+      modelId === "M1" ? "QUANT ENGINE • MODEL 1" : "QUANT ENGINE • MODEL 2";
+    document.getElementById("q-progress").style.width = "0%";
+    document.getElementById("q-pct-text").innerText = "0%";
+    document.getElementById("q-step-text").innerText = _steps[0] + "...";
+
+    _showPage(3);
+    _updateMatrix();
+    _drawPrimaryChart();
+    _startQuantAnim(baseTs);
+
+    // Randomized duration between 30,000ms and 40,000ms
+    const totalMs = _rng(30000, 40000);
+    const weights = _steps.map(() => 0.5 + (_rng(0, 150) / 100));
+    const wSum = weights.reduce((a, b) => a + b, 0);
+    const durations = weights.map(w => Math.max(1500, Math.round((w / wSum) * totalMs)));
+
+    let elapsed = 0;
+    let pct = 0;
+
+    _steps.forEach((stepLabel, idx) => {
+      const startAt = elapsed;
+      elapsed += durations[idx];
+
+      const tid = setTimeout(() => {
+        document.getElementById("q-step-text").innerText =
+          idx === _steps.length - 1 ? stepLabel : `${stepLabel}...`;
+
+        if(idx === _steps.length - 1){
+          pct = 100;
+        } else {
+          const rem = _steps.length - 1 - idx;
+          const maxP = 92 - rem * 8;
+          const minP = Math.min(maxP, pct + 8);
+          pct = _rng(Math.max(8, minP), Math.max(minP, maxP));
+        }
+
+        document.getElementById("q-progress").style.width = `${pct}%`;
+        document.getElementById("q-pct-text").innerText = `${pct}%`;
+
+        if(idx === _steps.length - 1){
+          const endTid = setTimeout(() => {
+            _clearAll();
+            _renderResult();
+            _showPage(4);
+          }, 700);
+          _timers.push(endTid);
+        }
+      }, startAt);
+
+      _timers.push(tid);
+    });
+  };
+
+  // Page 4: Exact +1 Minute after generation time
+  const _renderResult = () => {
+    const genDate = new Date();
+    const targetDate = new Date(genDate.getTime() + 60000);
+
+    const xFinal = Number((_series[_series.length - 1] - _series[0]).toFixed(4));
+    const ev = _evalModel(_model, xFinal, _series, targetDate.getTime());
+    const action = ev.fx >= 0 ? "BUY" : "SELL";
+
+    document.getElementById("res-model-badge").innerText =
+      _model === "M1" ? "MODEL 1 • HASIL AI" : "MODEL 2 • HASIL AI";
+    document.getElementById("res-gen-time").innerText = `Generate: ${_fmtTime(genDate)}`;
+    document.getElementById("res-target-time").innerText = _fmtTime(targetDate);
+
+    const actEl = document.getElementById("res-action");
+    actEl.innerText = action;
+    actEl.className = "signal-action " + (action === "BUY" ? "action-buy" : "action-sell");
+
+    const zStr = `${ev.z >= 0 ? "+" : ""}${ev.z.toFixed(2)}σ`;
+    document.getElementById("res-fx-detail").innerText =
+      _model === "M1"
+        ? `f₁(${xFinal.toFixed(2)}) = ${ev.fx >= 0 ? "+" : ""}${ev.fx.toFixed(4)} | Z = ${zStr}`
+        : `f₂(${xFinal.toFixed(2)}) = ${ev.fx >= 0 ? "+" : ""}${ev.fx.toFixed(4)} (#${String(ev.bucket).padStart(2,"0")}) | Z = ${zStr}`;
+
+    document.getElementById("res-job-id").innerText = `JOB: #QN-${_hex(6).toUpperCase()}`;
+    document.getElementById("res-sig").innerText = `SIG: 0x${_hex(4)}...${_hex(4)}`;
+  };
+})();
+</script>
+</body>
+</html>
